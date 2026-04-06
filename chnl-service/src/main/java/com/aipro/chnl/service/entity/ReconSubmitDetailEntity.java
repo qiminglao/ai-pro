@@ -1,0 +1,44 @@
+package com.aipro.chnl.service.entity;
+
+import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+/**
+ * 提交明细实体
+ */
+@Data
+@EqualsAndHashCode(callSuper = true)
+@TableName("recon_submit_detail")
+public class ReconSubmitDetailEntity extends BaseEntity {
+
+    /** 对账编号 */
+    private String reconNo;
+
+    /** 提交批次号 */
+    private String batchId;
+
+    /** 渠道编码 */
+    private String chlCode;
+
+    /** 渠道方订单号 */
+    private String chlOrderNo;
+
+    /** 保单号 */
+    private String plyNo;
+
+    /** 保单状态: 1=出保 2=退保 */
+    private Integer plyStatus;
+
+    /** 保费金额 */
+    private BigDecimal premium;
+
+    /** 投退保时间 */
+    private LocalDateTime proTm;
+
+    /** 款别编码 */
+    private String plan;
+}
