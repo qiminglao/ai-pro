@@ -4,6 +4,7 @@ import com.aipro.chnl.common.dto.ReconFileNotifyDTO;
 import com.aipro.chnl.common.dto.ReconPaymentNotifyDTO;
 import com.aipro.chnl.common.dto.ReconStatusQueryDTO;
 import com.aipro.chnl.common.dto.ReconStatusResultDTO;
+import com.aipro.chnl.common.enums.ReconChannelEnum;
 import com.aipro.chnl.common.model.ApiResult;
 
 /**
@@ -13,9 +14,9 @@ import com.aipro.chnl.common.model.ApiResult;
 public interface ChannelRequestAdapter {
 
     /**
-     * 支持的渠道编码
+     * 支持的渠道
      */
-    String getChannelCode();
+    ReconChannelEnum getReconChannel();
 
     /**
      * 处理外部传入的文件通知（提交通知/确认通知）

@@ -11,8 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 public abstract class AbstractInsurerInitProcessor extends AbstractReconProcessor {
 
     @Override
-    public String getReconMode() {
-        return ReconModeEnum.INSURER_INIT.getCode();
+    public ReconModeEnum getReconMode() {
+        return ReconModeEnum.INSURER_INIT;
     }
 
     // 后续在第三阶段完善具体的生命周期调度骨架：

@@ -103,98 +103,89 @@ com.aipro.chnl.common
 ### AbstractReconProcessor
 
 ```java
+@Slf4j
 public abstract class AbstractReconProcessor {
 
-    // ----- 模板方法（骨架） -----
+    @Autowired
+    protected ReconTaskService reconTaskService;
+
+    @Autowired
+    protected ReconTaskMapper reconTaskMapper;
+
+    @Autowired
+    protected ReconWriteOffProducer reconWriteOffProducer;
 
     /**
-     * 对账全生命周期入口，不可覆写
+     * 获取支持的渠道
      */
-    public final void execute(String reconNo) {
-        doSubmit(reconNo);
-        doConfirm(reconNo);
-        doPayment(reconNo);
-        doWriteOff(reconNo);
-    }
-
-    // ----- 各阶段钩子方法（子类按需覆写） -----
-
-    protected abstract void doSubmit(String reconNo);
-    protected abstract void doConfirm(String reconNo);
-
-    protected void doPayment(String reconNo) {
-        // 默认实现：等待外部打款通知，此方法由接口层触发而非 execute 流程内调用
-    }
-
-    protected void doWriteOff(String reconNo) {
-        // 默认实现：调用 WriteOffExecutor
-    }
-
-    // ----- 公共接口方法（供 Controller 层调用） -----
-
-    /** 处理文件通知 */
-    public abstract ApiResult<?> handleFileNotify(ReconFileNotifyDTO dto);
-
-    /** 处理打款通知 */
-    public abstract ApiResult<?> handlePaymentNotify(ReconPaymentNotifyDTO dto);
-
-    /** 查询对账状态 */
-    public abstract ApiResult<ReconStatusResultDTO> queryStatus(ReconStatusQueryDTO dto);
-
-    // ----- 通用能力（子类直接使用） -----
+    public abstract ReconChannelEnum getReconChannel();
 
     /**
-     * 状态机迁移（含合法性校验）
-     * @throws BizException 如果转移非法
+     * 获取对账场景
      */
-    protected void updateTaskState(String reconNo, ReconStateEnum targetState) {
-        // 1. 查询当前 state
-        // 2. 校验 (currentState → targetState) 是否在合法转移表中
-        // 3. 如果非法，抛出 BizException(1005, "状态不允许当前操作")
-        // 4. 更新 recon_task.recon_state
-        // 5. 写入 audit_log (action=STATE_CHANGE)
+    public abstract ReconSceneEnum getReconScene();
+
+    /**
+     * 获取对账模式（保司发起 / 渠道发起）
+     */
+    public abstract ReconModeEnum getReconMode();
+
+    /**
+     * 执行提交流程 (对应 submit 阶段)
+     * 对于保司发起：保司主动生成账单推给保代
+     * 对于渠道发起：接收渠道传来的账单并落库解析
+     */
+    public abstract void processSubmit(ReconFileNotifyDTO request);
+
+    /**
+     * 执行确认流程 (对应 confirm 阶段)
+     * 对于保司发起：接收渠道的确认结果，解析落库
+     * 对于渠道发起：保司主动比对并生成结果文件，推给渠道或落库
+     */
+    public abstract void processConfirm(ReconFileNotifyDTO request);
+
+    /**
+     * 处理支付流程 (对应 payment 阶段)
+     */
+    public abstract ApiResult<Void> processPayment(ReconPaymentNotifyDTO notify);
+
+    /**
+     * 处理核销流程 (对应 writeOff 阶段)
+     * 默认实现：向 MQ 投递异步消息
+     */
+    public void processWriteOff(String reconNo) {
+        log.info("【对账处理器】发起异步核销: reconNo={}", reconNo);
+        ReconWriteOffMessage message =
+            ReconWriteOffMessage.builder()
+                .reconNo(reconNo)
+                .chlCode(getReconChannel().getCode())
+                .reconScene(getReconScene().getCode())
+                .operator("system")
+                .remark("系统触发核销逻辑")
+                .build();
+        reconWriteOffProducer.sendWriteOffMessage(message);
     }
 
-    /** 写入审计日志 */
-    protected void writeAuditLog(String reconNo, String batchId,
-                                  String targetTable, Long targetId,
-                                  AuditActionEnum action,
-                                  String beforeState, String afterState,
-                                  String operator, String remark) { ... }
-
-    /** 不匹配告警 */
-    protected void alertOnMismatch(String reconNo, String batchId,
-                                    int mismatchCount) { ... }
-
-    /** 获取该 Processor 支持的渠道编码列表 */
-    public abstract List<String> supportedChlCodes();
+    /**
+     * 处理状态查询流程
+     */
+    public abstract ApiResult<ReconStatusResultDTO> processStatusQuery(ReconStatusQueryDTO request);
 }
 ```
 
 ### AbstractInsurerInitProcessor（保司发起）
 
 ```java
+@Slf4j
 public abstract class AbstractInsurerInitProcessor extends AbstractReconProcessor {
 
     @Override
-    protected void doSubmit(String reconNo) {
-        // 1. 调用 queryPolicyList() 获取投退保清单
-        // 2. 调用 getFileGenerator().generate() 生成 CSV 文件
-        // 3. 调用 SftpClient 上传文件
-        // 4. 写入 recon_submit + recon_submit_detail
-        // 5. 更新 submit_status = 1
+    public ReconModeEnum getReconMode() {
+        return ReconModeEnum.INSURER_INIT;
     }
 
-    @Override
-    public ApiResult<?> handleFileNotify(ReconFileNotifyDTO dto) {
-        // 保司发起模式：接收的是保代的确认通知 (notifyType=confirm)
-        // 1. 校验 notifyType == "confirm"
-        // 2. 通过 SFTP 下载确认文件
-        // 3. 调用 getFileParser().parse() 解析
-        // 4. 写入 recon_confirm + recon_confirm_detail
-        // 5. 计算 premium_in/premium_out/premium
-        // 6. 根据 recon_scene 判定下一步状态
-    }
+    // 后续在第三阶段完善具体的生命周期调度骨架：
+    // 如 processSubmit 中如何生成账单并推送给渠道的通用逻辑。
 
     /**
      * 查询投退保清单 — 每个渠道必须覆写
@@ -214,10 +205,18 @@ public abstract class AbstractInsurerInitProcessor extends AbstractReconProcesso
 ### AbstractChannelInitProcessor（渠道发起）
 
 ```java
+@Slf4j
 public abstract class AbstractChannelInitProcessor extends AbstractReconProcessor {
 
     @Override
-    public ApiResult<?> handleFileNotify(ReconFileNotifyDTO dto) {
+    public ReconModeEnum getReconMode() {
+        return ReconModeEnum.CHANNEL_INIT;
+    }
+
+    // 后续完善具体的生命周期调度骨架：
+    // 如 processSubmit 中如何接收并解析渠道文件。
+}
+```
         // 渠道发起模式：接收的是渠道方的提交通知 (notifyType=submit)
         // 1. 校验 notifyType == "submit"
         // 2. 创建 recon_task (reconNo 从 dto 获取)

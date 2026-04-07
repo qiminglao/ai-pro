@@ -11,8 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 public abstract class AbstractChannelInitProcessor extends AbstractReconProcessor {
 
     @Override
-    public String getReconMode() {
-        return ReconModeEnum.CHANNEL_INIT.getCode();
+    public ReconModeEnum getReconMode() {
+        return ReconModeEnum.CHANNEL_INIT;
     }
 
     // 后续完善具体的生命周期调度骨架：

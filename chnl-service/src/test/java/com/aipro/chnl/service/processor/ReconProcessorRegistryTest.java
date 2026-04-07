@@ -1,5 +1,6 @@
 package com.aipro.chnl.service.processor;
 
+import com.aipro.chnl.common.enums.ReconChannelEnum;
 import com.aipro.chnl.common.enums.ReconSceneEnum;
 import com.aipro.chnl.common.exception.BizException;
 import org.junit.Assert;
@@ -21,20 +22,20 @@ public class ReconProcessorRegistryTest {
 
     @Test
     public void testRegistryInitializationAndRetrieval() {
-        when(mockProcessor.getChannelCode()).thenReturn("alipay");
-        when(mockProcessor.getReconScene()).thenReturn(ReconSceneEnum.PREMIUM.getCode());
+        when(mockProcessor.getReconChannel()).thenReturn(ReconChannelEnum.TONGCHENG);
+        when(mockProcessor.getReconScene()).thenReturn(ReconSceneEnum.PREMIUM);
 
         ReconProcessorRegistry registry = new ReconProcessorRegistry(Collections.singletonList(mockProcessor));
 
-        AbstractReconProcessor retrieved = registry.getProcessor("alipay", ReconSceneEnum.PREMIUM.getCode());
+        AbstractReconProcessor retrieved = registry.getProcessor(ReconChannelEnum.TONGCHENG.getCode(), ReconSceneEnum.PREMIUM.getCode());
         Assert.assertNotNull(retrieved);
-        Assert.assertEquals("alipay", retrieved.getChannelCode());
+        Assert.assertEquals(ReconChannelEnum.TONGCHENG, retrieved.getReconChannel());
     }
 
     @Test(expected = BizException.class)
     public void testRegistryRetrieval_NotFound() {
-        when(mockProcessor.getChannelCode()).thenReturn("tc");
-        when(mockProcessor.getReconScene()).thenReturn(ReconSceneEnum.NETTING.getCode());
+        when(mockProcessor.getReconChannel()).thenReturn(ReconChannelEnum.TONGCHENG);
+        when(mockProcessor.getReconScene()).thenReturn(ReconSceneEnum.NETTING);
 
         ReconProcessorRegistry registry = new ReconProcessorRegistry(Collections.singletonList(mockProcessor));
 

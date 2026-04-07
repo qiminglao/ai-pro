@@ -5,6 +5,7 @@ import com.aipro.chnl.common.dto.ReconFileNotifyDTO;
 import com.aipro.chnl.common.dto.ReconPaymentNotifyDTO;
 import com.aipro.chnl.common.dto.ReconStatusResultDTO;
 import com.aipro.chnl.common.enums.ErrorCodeEnum;
+import com.aipro.chnl.common.enums.ReconChannelEnum;
 import com.aipro.chnl.common.enums.ReconSceneEnum;
 import com.aipro.chnl.common.enums.ReconStateEnum;
 import com.aipro.chnl.common.exception.BizException;
@@ -28,13 +29,13 @@ import java.util.List;
 public class ByteNettingProcessor extends AbstractChannelInitProcessor {
 
     @Override
-    public String getChannelCode() {
-        return ChannelConstants.BYTE;
+    public ReconChannelEnum getReconChannel() {
+        return ReconChannelEnum.fromCode(ChannelConstants.BYTE);
     }
 
     @Override
-    public String getReconScene() {
-        return ReconSceneEnum.NETTING.getCode();
+    public ReconSceneEnum getReconScene() {
+        return ReconSceneEnum.NETTING;
     }
 
     @Override
@@ -59,7 +60,7 @@ public class ByteNettingProcessor extends AbstractChannelInitProcessor {
         // 3. 初始创建对账任务
         ReconTaskEntity task = new ReconTaskEntity();
         task.setReconNo(request.getReconNo());
-        task.setReconScene(getReconScene());
+        task.setReconScene(getReconScene().getCode());
         task.setReconDate(batchNo);
         task.setReconStartTm(start);
         task.setReconEndTm(end);

@@ -7,6 +7,7 @@ import com.aipro.chnl.common.dto.tc.TcConfirmNotifyRequest;
 import com.aipro.chnl.common.dto.tc.TcPaymentNotifyRequest;
 import com.aipro.chnl.common.enums.FileTypeEnum;
 import com.aipro.chnl.common.enums.NotifyTypeEnum;
+import com.aipro.chnl.common.enums.ReconChannelEnum;
 import com.aipro.chnl.common.enums.ReconSceneEnum;
 import com.aipro.chnl.common.model.ApiResult;
 import com.aipro.chnl.service.processor.AbstractReconProcessor;
@@ -36,35 +37,35 @@ public class TongchengChannelAdapter implements ChannelRequestAdapter {
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     @Override
-    public String getChannelCode() {
-        return ChannelConstants.TC;
+    public ReconChannelEnum getReconChannel() {
+        return ReconChannelEnum.fromCode(ChannelConstants.TC);
     }
 
     @Override
     public ApiResult<Void> handleFileNotify(ReconFileNotifyDTO request) {
         // 请求委托给具体的 Processor 处理
         // 获取 Tc Netting 处理器
-        AbstractReconProcessor processor = processorRegistry.getProcessor(getChannelCode(), request.getReconScene());
-        
+        AbstractReconProcessor processor = processorRegistry.getProcessor(getReconChannel().getCode(), request.getReconScene());
+
         if (NotifyTypeEnum.SUBMIT.getCode().equals(request.getNotifyType())) {
             processor.processSubmit(request);
         } else if (NotifyTypeEnum.CONFIRM.getCode().equals(request.getNotifyType())) {
             processor.processConfirm(request);
         }
-        
+
         return ApiResult.success();
     }
 
     @Override
     public ApiResult<Void> handlePaymentNotify(ReconPaymentNotifyDTO request) {
         // 同程在确认通知和支付通知里，业务上其实都是在对 netting 场景做操作
-        AbstractReconProcessor processor = processorRegistry.getProcessor(getChannelCode(), ReconSceneEnum.NETTING.getCode());
+        AbstractReconProcessor processor = processorRegistry.getProcessor(getReconChannel().getCode(), ReconSceneEnum.NETTING.getCode());
         return processor.processPayment(request);
     }
 
     @Override
     public ApiResult<com.aipro.chnl.common.dto.ReconStatusResultDTO> handleStatusQuery(com.aipro.chnl.common.dto.ReconStatusQueryDTO request) {
-        AbstractReconProcessor processor = processorRegistry.getProcessor(getChannelCode(), request.getReconScene());
+        AbstractReconProcessor processor = processorRegistry.getProcessor(getReconChannel().getCode(), request.getReconScene());
         return processor.processStatusQuery(request);
     }
 
@@ -73,17 +74,17 @@ public class TongchengChannelAdapter implements ChannelRequestAdapter {
      */
     public ReconFileNotifyDTO convertToConfirmNotify(TcConfirmNotifyRequest tcReq) {
         ReconFileNotifyDTO dto = new ReconFileNotifyDTO();
-        dto.setChlCode(getChannelCode());
+        dto.setChlCode(getReconChannel().getCode());
         dto.setNotifyType(NotifyTypeEnum.CONFIRM.getCode());
         dto.setReconScene(ReconSceneEnum.NETTING.getCode()); // 根据设计，此处报文隐式表达为 netting
-        
+
         dto.setReconDate(tcReq.getBillingDate());
         dto.setReconStartTm(LocalDateTime.parse(tcReq.getBillingStartTime(), TIME_FORMATTER));
         dto.setReconEndTm(LocalDateTime.parse(tcReq.getBillingEndTime(), TIME_FORMATTER));
-        
+
         // 组装文件列表
         List<ReconFileNotifyDTO.FileItem> files = new ArrayList<>();
-        
+
         if (StringUtils.hasText(tcReq.getMatchFile())) {
             ReconFileNotifyDTO.FileItem matchItem = new ReconFileNotifyDTO.FileItem();
             matchItem.setFileName(extractFileName(tcReq.getMatchFile()));
@@ -92,7 +93,7 @@ public class TongchengChannelAdapter implements ChannelRequestAdapter {
             matchItem.setRecordCount(tcReq.getMatchCount() != null ? tcReq.getMatchCount() : 0);
             files.add(matchItem);
         }
-        
+
         if (StringUtils.hasText(tcReq.getDisMatchFile())) {
             ReconFileNotifyDTO.FileItem disMatchItem = new ReconFileNotifyDTO.FileItem();
             disMatchItem.setFileName(extractFileName(tcReq.getDisMatchFile()));
@@ -101,7 +102,7 @@ public class TongchengChannelAdapter implements ChannelRequestAdapter {
             disMatchItem.setRecordCount(tcReq.getDisMatchCount() != null ? tcReq.getDisMatchCount() : 0);
             files.add(disMatchItem);
         }
-        
+
         dto.setFiles(files);
         return dto;
     }
@@ -111,7 +112,7 @@ public class TongchengChannelAdapter implements ChannelRequestAdapter {
      */
     public ReconPaymentNotifyDTO convertToPaymentNotify(TcPaymentNotifyRequest tcReq, String confirmBatchId) {
         ReconPaymentNotifyDTO dto = new ReconPaymentNotifyDTO();
-        dto.setChlCode(getChannelCode());
+        dto.setChlCode(getReconChannel().getCode());
         try {
             dto.setPayTime(LocalDateTime.parse(tcReq.getPayTime(), TIME_FORMATTER));
         } catch (Exception e) {

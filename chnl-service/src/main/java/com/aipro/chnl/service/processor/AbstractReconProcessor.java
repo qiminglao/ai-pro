@@ -4,6 +4,9 @@ import com.aipro.chnl.common.dto.ReconFileNotifyDTO;
 import com.aipro.chnl.common.dto.ReconPaymentNotifyDTO;
 import com.aipro.chnl.common.dto.ReconStatusQueryDTO;
 import com.aipro.chnl.common.dto.ReconStatusResultDTO;
+import com.aipro.chnl.common.enums.ReconChannelEnum;
+import com.aipro.chnl.common.enums.ReconModeEnum;
+import com.aipro.chnl.common.enums.ReconSceneEnum;
 import com.aipro.chnl.common.model.ApiResult;
 import com.aipro.chnl.service.mapper.ReconTaskMapper;
 import com.aipro.chnl.service.service.ReconTaskService;
@@ -27,19 +30,19 @@ public abstract class AbstractReconProcessor {
     protected com.aipro.chnl.service.mq.ReconWriteOffProducer reconWriteOffProducer;
 
     /**
-     * 获取支持的渠道编码
+     * 获取支持的渠道
      */
-    public abstract String getChannelCode();
+    public abstract ReconChannelEnum getReconChannel();
 
     /**
      * 获取对账场景
      */
-    public abstract String getReconScene();
+    public abstract ReconSceneEnum getReconScene();
 
     /**
      * 获取对账模式（保司发起 / 渠道发起）
      */
-    public abstract String getReconMode();
+    public abstract ReconModeEnum getReconMode();
 
     /**
      * 执行提交流程 (对应 submit 阶段)
@@ -66,11 +69,11 @@ public abstract class AbstractReconProcessor {
      */
     public void processWriteOff(String reconNo) {
         log.info("【对账处理器】发起异步核销: reconNo={}", reconNo);
-        com.aipro.chnl.common.dto.mq.ReconWriteOffMessage message = 
+        com.aipro.chnl.common.dto.mq.ReconWriteOffMessage message =
             com.aipro.chnl.common.dto.mq.ReconWriteOffMessage.builder()
                 .reconNo(reconNo)
-                .chlCode(getChannelCode())
-                .reconScene(getReconScene())
+                .chlCode(getReconChannel().getCode())
+                .reconScene(getReconScene().getCode())
                 .operator("system")
                 .remark("系统触发核销逻辑")
                 .build();

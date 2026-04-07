@@ -234,30 +234,36 @@ public class ReconStatusResultDTO {
 public interface ChannelRequestAdapter {
 
     /**
-     * 该适配器对应的渠道标识
+     * 支持的渠道
      */
-    String channelKey();
+    ReconChannelEnum getReconChannel();
 
     /**
-     * 将渠道的文件通知请求转换为内部通用模型
-     * @param channelRequest 渠道 Controller 接收的强类型 DTO
-     * @return 内部通用 DTO
+     * 处理外部传入的文件通知（提交通知/确认通知）
+     * 内部应适配后路由给对应的 Processor
      */
-    ReconFileNotifyDTO adaptFileNotify(Object channelRequest);
+    ApiResult<Void> handleFileNotify(ReconFileNotifyDTO request);
 
     /**
-     * 将渠道的打款通知请求转换为内部通用模型
-     * channelRequest 中如果使用文件名做关联（如 matchFiles），
-     * 适配器需查询 recon_confirm 表将文件名转换为 confirmBatchIds
+     * 处理外部传入的支付通知
+     * 内部应适配后路由给对应的 Processor
      */
-    ReconPaymentNotifyDTO adaptPaymentNotify(Object channelRequest);
+    ApiResult<Void> handlePaymentNotify(ReconPaymentNotifyDTO request);
 
     /**
-     * 将渠道的查询请求转换为内部通用模型
+     * 处理外部传入的状态查询
+     * 内部应适配后路由给对应的 Processor
      */
-    ReconStatusQueryDTO adaptStatusQuery(Object channelRequest);
+    ApiResult<ReconStatusResultDTO> handleStatusQuery(ReconStatusQueryDTO request);
 }
 ```
+
+### 适配器职责
+
+1. **报文转换**：将渠道特定的请求格式转换为内部通用的 DTO 模型
+2. **请求路由**：通过 `ReconProcessorRegistry` 获取对应的 Processor 并分发请求
+3. **防腐层**：隔离渠道特定的协议细节，保护核心业务逻辑
+
 
 ## 渠道标识
 

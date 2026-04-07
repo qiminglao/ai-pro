@@ -6,6 +6,7 @@ import com.aipro.chnl.common.dto.ReconPaymentNotifyDTO;
 import com.aipro.chnl.common.dto.ReconStatusQueryDTO;
 import com.aipro.chnl.common.dto.ReconStatusResultDTO;
 import com.aipro.chnl.common.enums.ErrorCodeEnum;
+import com.aipro.chnl.common.enums.ReconChannelEnum;
 import com.aipro.chnl.common.enums.ReconSceneEnum;
 import com.aipro.chnl.common.enums.ReconStateEnum;
 import com.aipro.chnl.common.model.ApiResult;
@@ -34,13 +35,13 @@ public class TongchengNettingProcessor extends AbstractInsurerInitProcessor {
     private TongchengFileGenerator tongchengFileGenerator;
 
     @Override
-    public String getChannelCode() {
-        return ChannelConstants.TC;
+    public ReconChannelEnum getReconChannel() {
+        return ReconChannelEnum.fromCode(ChannelConstants.TC);
     }
 
     @Override
-    public String getReconScene() {
-        return ReconSceneEnum.NETTING.getCode();
+    public ReconSceneEnum getReconScene() {
+        return ReconSceneEnum.NETTING;
     }
 
     @Override
@@ -50,7 +51,7 @@ public class TongchengNettingProcessor extends AbstractInsurerInitProcessor {
         // 1. 生成并落库任务
         ReconTaskEntity task = new ReconTaskEntity();
         task.setReconNo(request.getReconNo());
-        task.setReconScene(getReconScene());
+        task.setReconScene(getReconScene().getCode());
         task.setReconDate(request.getReconDate());
         task.setReconStartTm(request.getReconStartTm());
         task.setReconEndTm(request.getReconEndTm());

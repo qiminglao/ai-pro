@@ -6,6 +6,7 @@ import com.aipro.chnl.common.dto.ReconPaymentNotifyDTO;
 import com.aipro.chnl.common.dto.ReconStatusQueryDTO;
 import com.aipro.chnl.common.dto.ReconStatusResultDTO;
 import com.aipro.chnl.common.dto.bytedance.ByteFileNotifyRequest;
+import com.aipro.chnl.common.enums.ReconChannelEnum;
 import com.aipro.chnl.common.enums.ReconSceneEnum;
 import com.aipro.chnl.common.model.ApiResult;
 import com.aipro.chnl.service.processor.AbstractReconProcessor;
@@ -27,26 +28,26 @@ public class ByteChannelAdapter implements ChannelRequestAdapter {
     private final ReconProcessorRegistry processorRegistry;
 
     @Override
-    public String getChannelCode() {
-        return ChannelConstants.BYTE;
+    public ReconChannelEnum getReconChannel() {
+        return ReconChannelEnum.fromCode(ChannelConstants.BYTE);
     }
 
     @Override
     public ApiResult<Void> handleFileNotify(ReconFileNotifyDTO request) {
-        AbstractReconProcessor processor = processorRegistry.getProcessor(getChannelCode(), request.getReconScene());
+        AbstractReconProcessor processor = processorRegistry.getProcessor(getReconChannel().getCode(), request.getReconScene());
         processor.processSubmit(request);
         return ApiResult.success();
     }
 
     @Override
     public ApiResult<Void> handlePaymentNotify(ReconPaymentNotifyDTO request) {
-        AbstractReconProcessor processor = processorRegistry.getProcessor(getChannelCode(), ReconSceneEnum.NETTING.getCode());
+        AbstractReconProcessor processor = processorRegistry.getProcessor(getReconChannel().getCode(), ReconSceneEnum.NETTING.getCode());
         return processor.processPayment(request);
     }
 
     @Override
     public ApiResult<ReconStatusResultDTO> handleStatusQuery(ReconStatusQueryDTO request) {
-        AbstractReconProcessor processor = processorRegistry.getProcessor(getChannelCode(), request.getReconScene());
+        AbstractReconProcessor processor = processorRegistry.getProcessor(getReconChannel().getCode(), request.getReconScene());
         return processor.processStatusQuery(request);
     }
 
@@ -56,13 +57,13 @@ public class ByteChannelAdapter implements ChannelRequestAdapter {
      */
     public ReconFileNotifyDTO convertToNotifyDTO(ByteFileNotifyRequest request) {
         ReconFileNotifyDTO notifyDTO = new ReconFileNotifyDTO();
-        notifyDTO.setChlCode(getChannelCode());
+        notifyDTO.setChlCode(getReconChannel().getCode());
         notifyDTO.setNotifyType("submit");
         notifyDTO.setReconScene(request.getSceneCode());
         notifyDTO.setReconDate(request.getBatchNo()); // 原始传值，不做脆弱解析
-        
+
         // 生成流水号占位，由 Processor 决定最终业务编号
-        notifyDTO.setReconNo(getChannelCode().toUpperCase() + "-" + request.getBatchNo());
+        notifyDTO.setReconNo(getReconChannel().getCode().toUpperCase() + "-" + request.getBatchNo());
 
         ReconFileNotifyDTO.FileItem fileItem = new ReconFileNotifyDTO.FileItem();
         fileItem.setFileName(request.getBatchNo() + ".zip");

@@ -4,6 +4,25 @@
 
 所有业务枚举的完整定义。每个枚举类位于 `com.aipro.chnl.common.enums` 包下。
 
+## ReconChannelEnum（渠道枚举）
+
+```java
+public enum ReconChannelEnum {
+    TONGCHENG("tc", "同程"),
+    BYTE("byte", "字节");
+
+    private final String code;
+    private final String desc;
+}
+```
+
+|| code | desc | 说明 |
+|------|------|------|
+| `tc` | 同程 | 同程旅游网渠道 |
+| `byte` | 字节 | 字节跳动渠道 |
+
+> 注意：渠道编码作为 Processor 和 Adapter 的路由键，必须全局唯一。
+
 ## ReconSceneEnum（对账场景）
 
 ```java

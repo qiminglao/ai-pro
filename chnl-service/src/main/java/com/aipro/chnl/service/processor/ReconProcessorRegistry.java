@@ -21,8 +21,8 @@ public class ReconProcessorRegistry {
     @Autowired
     public ReconProcessorRegistry(List<AbstractReconProcessor> processors) {
         for (AbstractReconProcessor processor : processors) {
-            registry.computeIfAbsent(processor.getChannelCode(), k -> new HashMap<>())
-                    .put(processor.getReconScene(), processor);
+            registry.computeIfAbsent(processor.getReconChannel().getCode(), k -> new HashMap<>())
+                    .put(processor.getReconScene().getCode(), processor);
         }
     }
 
